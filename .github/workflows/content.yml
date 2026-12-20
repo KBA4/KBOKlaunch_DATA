@@ -1,0 +1,24 @@
+name: content
+on:
+  push:
+    branches: [main]
+    paths-ignore: [index.json, versions.json]
+  schedule:
+    - cron: "17 */6 * * *"      # новые версии Minecraft подтягиваются сами
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tools/update_versions.py
+      - run: python3 tools/validate.py
+      - run: python3 tools/build_index.py
+      - name: Commit changes
+        run: |
+          git config user.name "kboklaunch-bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet || (git commit -m "content: auto update" && git push)
